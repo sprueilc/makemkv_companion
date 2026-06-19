@@ -1,10 +1,7 @@
 import click
-from dotenv import dotenv_values
-import questionary
 from makemkv_companion import makemkv_out
 from makemkv_companion import renamer
 from makemkv_companion import tmdb_query
-
 
 def main():
 

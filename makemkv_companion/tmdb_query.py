@@ -2,10 +2,7 @@ import click
 from dotenv import dotenv_values
 import os
 import questionary
-import requests
 import tmdbsimple as tmdb
-
-headers = {"accept": "application/json"}
 
 def tmdb_api_key():
     
@@ -18,19 +15,7 @@ def tmdb_api_key():
         with open(".env", "a") as env_file:
             env_file.write(f"TMDB_API_KEY={api_key}\n")
 
-    return 1
-
-# def tmdb_authenticate(api_key,
-#                       url,
-#                       headers):
-    
-#     params = {"api_key": api_key}
-#     response = requests.get(f"{url}/token/new", headers=headers, params=params)
-#     if response.status_code == 200:
-#         return response.json()["request_token"]
-#     else:
-#         click.echo("Failed to authenticate with TMDb. Please check your API key.")
-#         return None
+    return None
 
 def tmdb_get_movie_details(movie_id):
 
@@ -42,23 +27,26 @@ def tmdb_get_movie_details(movie_id):
         click.echo("Failed to retrieve movie details.")
         return None
 
-def tmdb_query(query,
-                url = "https://api.themoviedb.org/3/search",
-                headers = {"accept": "application/json"}):
+def tmdb_query(makekmv_selected_dir):
 
-    tmdb_api_key()
+    #tmdb_api_key()
+    query_type = questionary.select("Search for the movie using the directory name or enter a custom query:",
+                                    choices=[f"Directory Name: {os.path.basename(makekmv_selected_dir)}", "Custom Query"]).ask()
+    if query_type == f"Directory Name: {os.path.basename(makekmv_selected_dir)}":
+        query_input = os.path.basename(makekmv_selected_dir)
+    else:
+        query_input = questionary.text("Enter the movie title to search on TMDb:").ask()
 
     api_key = dotenv_values()['TMDB_API_KEY']
-    # tmdb_authenticate(api_key,
-    #                   url,
-    #                   headers)
-
     tmdb.API_KEY = api_key
+
     search = tmdb.Search()
-    response = search.movie(query=query)
-    print(response['results'])
+    response = search.movie(query=query_input)
+
     if response["results"]:
-        movie_selection = questionary.select("Select a movie:", choices=[f"{s['title']} ({s['release_date'][:4]}) - ID: {s['id']}" for s in search.results]).ask()
+
+        movie_selection = questionary.select("Select a movie:",
+                                             choices=[f"{s['title']} ({s['release_date'][:4]}) - ID: {s['id']}" for s in response["results"]]).ask()
         return tmdb_get_movie_details(movie_selection.split(" - ID: ")[1])     
     else:
         click.echo("No results found for the given query.")
